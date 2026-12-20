@@ -18,7 +18,7 @@ import threading
 from dataclasses import dataclass
 from typing import Any, Callable, List, Optional, Tuple
 
-from telemetry_frame import TelemetryFrame
+from model.telemetry_frame import TelemetryFrame
 
 
 # ---------------------------------------------------------------------------

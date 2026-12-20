@@ -5,7 +5,7 @@ flight_stats.py  –  Summary figures for a list of telemetry frames.
 import math
 from typing import List, Optional
 
-from telemetry_frame import TelemetryFrame
+from model.telemetry_frame import TelemetryFrame
 
 
 def haversine(lat1: float, lon1: float, lat2: float, lon2: float) -> float:

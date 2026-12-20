@@ -27,9 +27,9 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Callable, List, Optional
 
-from mp4_track_reader import Mp4TrackReader
-from protobuf_message import ProtobufMessage
-from telemetry_frame import TelemetryFrame
+from model.mp4_track_reader import Mp4TrackReader
+from model.protobuf_message import ProtobufMessage
+from model.telemetry_frame import TelemetryFrame
 
 
 class TelemetryParser:

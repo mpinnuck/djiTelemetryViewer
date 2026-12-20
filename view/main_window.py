@@ -24,18 +24,18 @@ from tkinter import ttk, filedialog, messagebox
 from typing import List
 from urllib.parse import unquote, urlparse
 
-from config import Config
-from desktop import open_file
-from hud_dialog import HudExportDialog
-from hud_view_model import HudViewModel
-from map_panel import MapPanel
-from telemetry_view_model import TelemetryViewModel
-from theme import (ACCENT, BG, BG2, GREEN, MAUVE, MONO, SUBTEXT, TEXT, YELLOW, apply_theme)
-from timeline_chart import TimelineChart
-from ui_dispatcher import UiDispatcher
-from video_panel import VideoPanel
+from service.config import Config
+from view.desktop import open_file
+from view.hud_dialog import HudExportDialog
+from view.map_panel import MapPanel
+from view.theme import (ACCENT, BG, BG2, GREEN, MAUVE, MONO, SUBTEXT, TEXT, YELLOW, apply_theme)
+from view.timeline_chart import TimelineChart
+from view.ui_dispatcher import UiDispatcher
+from view.video_panel import VideoPanel
+from viewmodel.hud_view_model import HudViewModel
+from viewmodel.telemetry_view_model import TelemetryViewModel
 
-APP_VERSION = '1.0'
+APP_VERSION = '2.0'
 
 
 class MainWindow:

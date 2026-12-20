@@ -5,7 +5,7 @@ kml_exporter.py  –  Writes the GPS track to KML for Google Earth.
 from typing import List
 from xml.sax.saxutils import escape
 
-from telemetry_frame import TelemetryFrame
+from model.telemetry_frame import TelemetryFrame
 
 
 class KmlExporter:

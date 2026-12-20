@@ -17,8 +17,8 @@ from typing import Callable, Optional, Tuple
 
 from PIL import Image, ImageTk
 
-from hud_exporter import probe_video
-from theme import SUBTEXT
+from export.hud_exporter import probe_video
+from view.theme import SUBTEXT
 
 
 class VideoPanel:

@@ -11,14 +11,14 @@ import os
 import threading
 from typing import Callable, List, Optional
 
-from config import Config
-from csv_exporter import CsvExporter
-from flight_stats import FlightStats
-from google_maps_page import GoogleMapsPage
-from kml_exporter import KmlExporter
-from telemetry_frame import TelemetryFrame
-from telemetry_parser import TelemetryParser
-from terrain_service import HagCalculator, TerrainService
+from export.csv_exporter import CsvExporter
+from export.google_maps_page import GoogleMapsPage
+from export.kml_exporter import KmlExporter
+from model.flight_stats import FlightStats
+from model.telemetry_frame import TelemetryFrame
+from model.telemetry_parser import TelemetryParser
+from service.config import Config
+from service.terrain_service import HagCalculator, TerrainService
 
 
 class TelemetryViewModel:

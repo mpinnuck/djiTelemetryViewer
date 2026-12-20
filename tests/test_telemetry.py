@@ -13,13 +13,13 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent), str(Path(__file__).resolve().parent)]
 
-from config import Config                                           # noqa: E402
-from hud_exporter import HudConfig, _ms_to_ass, build_hud_frames, burn_hud, write_ass  # noqa: E402
+from export.hud_exporter import HudConfig, _ms_to_ass, build_hud_frames, burn_hud, write_ass  # noqa: E402
+from model.flight_stats import FlightStats                          # noqa: E402
+from model.telemetry_parser import TelemetryParser                  # noqa: E402
+from service.config import Config                                   # noqa: E402
+from service.terrain_service import HagCalculator                   # noqa: E402
 from synthetic_clip import sample, write_clip                       # noqa: E402
-from telemetry_parser import TelemetryParser                        # noqa: E402
-from telemetry_view_model import TelemetryViewModel                 # noqa: E402
-from terrain_service import HagCalculator                           # noqa: E402
-from flight_stats import FlightStats                                # noqa: E402
+from viewmodel.telemetry_view_model import TelemetryViewModel       # noqa: E402
 
 NAME = 'DJI_20260916120932_0001_D.MP4'
 

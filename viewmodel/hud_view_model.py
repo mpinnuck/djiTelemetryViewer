@@ -10,9 +10,9 @@ import tempfile
 import threading
 from typing import Callable, Optional
 
-from hud_exporter import (HudConfig, build_hud_frames, burn_hud, probe_video,
+from export.hud_exporter import (HudConfig, build_hud_frames, burn_hud, probe_video,
                           render_preview_frame, write_ass)
-from telemetry_view_model import TelemetryViewModel
+from viewmodel.telemetry_view_model import TelemetryViewModel
 
 
 class HudViewModel:

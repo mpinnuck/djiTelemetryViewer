@@ -5,8 +5,8 @@ timeline_chart.py  –  One time-series chart with a draggable cursor.
 import tkinter as tk
 from typing import Callable, List, Optional, Sequence, Tuple
 
-from blit_canvas import BlitCanvas
-from theme import BG2, PIN_RED, SUBTEXT, TEXT, style_axes
+from view.blit_canvas import BlitCanvas
+from view.theme import BG2, PIN_RED, SUBTEXT, TEXT, style_axes
 
 
 class TimelineChart:

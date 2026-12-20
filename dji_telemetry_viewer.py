@@ -23,8 +23,8 @@ _mpl_cache = Path.home() / '.dji_telemetry_viewer' / 'matplotlib'
 _mpl_cache.mkdir(parents=True, exist_ok=True)
 os.environ.setdefault('MPLCONFIGDIR', str(_mpl_cache))
 
-from config import Config               # noqa: E402
-from main_window import MainWindow      # noqa: E402
+from service.config import Config       # noqa: E402
+from view.main_window import MainWindow  # noqa: E402
 
 
 def create_root() -> tk.Tk:

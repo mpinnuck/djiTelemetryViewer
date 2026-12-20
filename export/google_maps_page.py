@@ -4,7 +4,7 @@ google_maps_page.py  –  Builds a local web page showing the track on Google im
 
 from typing import List
 
-from telemetry_frame import TelemetryFrame
+from model.telemetry_frame import TelemetryFrame
 
 
 class GoogleMapsPage:

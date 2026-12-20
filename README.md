@@ -72,27 +72,29 @@ Open a clip with **Open MP4**, or drop one on the window. Only original camera f
 
 ## Code structure
 
-MVVM, one responsibility per file.
+MVVM, one responsibility per file. The entry point stays in the project root; everything else lives in a package folder.
 
 | File | Purpose |
 |---|---|
 | `dji_telemetry_viewer.py` | Entry point |
-| **Model** | |
+| **`model/`** | |
 | `mp4_track_reader.py` | Finds a data track's samples in the MP4 index |
 | `protobuf_message.py` | Protobuf wire-format reader |
 | `telemetry_parser.py` | Turns the `djmd` track into telemetry frames (field map at the top) |
 | `telemetry_frame.py` | One telemetry sample |
 | `flight_stats.py` | Summary figures |
+| **`service/`** | |
 | `terrain_service.py` | Terrain elevation and height above ground |
 | `tile_service.py` | Satellite imagery |
+| `config.py` | Settings in `~/.dji_telemetry_viewer/config.json` |
+| **`export/`** | |
 | `csv_exporter.py`, `kml_exporter.py`, `google_maps_page.py` | Exports |
 | `hud_exporter.py` | HUD subtitles and ffmpeg (adapted from srt_viewer) |
-| `config.py` | Settings in `~/.dji_telemetry_viewer/config.json` |
-| **ViewModel** | |
+| **`viewmodel/`** | |
 | `telemetry_view_model.py` | State and operations for the main window |
 | `hud_view_model.py` | HUD export |
-| **View** | |
-| `main_window.py`, `map_panel.py`, `timeline_chart.py`, `hud_dialog.py` | Windows and panels |
+| **`view/`** | |
+| `main_window.py`, `map_panel.py`, `video_panel.py`, `timeline_chart.py`, `hud_dialog.py` | Windows and panels |
 | `blit_canvas.py` | Chart canvas with a fast cursor |
 | `ui_dispatcher.py` | Passes background results to the Tk thread |
 | `theme.py`, `desktop.py` | Styling; opening files in other apps |

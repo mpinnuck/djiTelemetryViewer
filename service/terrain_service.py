@@ -13,8 +13,8 @@ used and the result is marked approximate.
 
 from typing import List, Optional
 
-from flight_stats import FlightStats
-from telemetry_frame import TelemetryFrame
+from model.flight_stats import FlightStats
+from model.telemetry_frame import TelemetryFrame
 
 
 class TerrainService:

@@ -5,7 +5,7 @@ csv_exporter.py  –  Writes telemetry frames to a CSV file.
 import csv
 from typing import List, Optional
 
-from telemetry_frame import TelemetryFrame
+from model.telemetry_frame import TelemetryFrame
 
 
 class CsvExporter:

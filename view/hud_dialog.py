@@ -11,11 +11,11 @@ import threading
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 
-from config import Config
-from desktop import reveal_file
-from hud_exporter import HudConfig
-from hud_view_model import HudViewModel
-from theme import ACCENT, BG, BG2, GRID, MONO, SUBTEXT, TEXT
+from export.hud_exporter import HudConfig
+from service.config import Config
+from view.desktop import reveal_file
+from view.theme import ACCENT, BG, BG2, GRID, MONO, SUBTEXT, TEXT
+from viewmodel.hud_view_model import HudViewModel
 
 
 class HudExportDialog(tk.Toplevel):

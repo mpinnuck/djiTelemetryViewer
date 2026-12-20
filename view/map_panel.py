@@ -10,10 +10,10 @@ import threading
 import tkinter as tk
 from typing import Callable, List, Optional
 
-from blit_canvas import BlitCanvas
-from telemetry_frame import TelemetryFrame
-from theme import (ACCENT, BG2, GREEN, GRID, PIN_RED, RED, SUBTEXT, TEXT, YELLOW, style_axes)
-from tile_service import TileService
+from model.telemetry_frame import TelemetryFrame
+from service.tile_service import TileService
+from view.blit_canvas import BlitCanvas
+from view.theme import (ACCENT, BG2, GREEN, GRID, PIN_RED, RED, SUBTEXT, TEXT, YELLOW, style_axes)
 
 
 class MapPanel:

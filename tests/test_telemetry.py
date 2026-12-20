@@ -10,6 +10,7 @@ import unittest
 import xml.dom.minidom
 from datetime import datetime
 from pathlib import Path
+from unittest.mock import Mock
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent), str(Path(__file__).resolve().parent)]
 
@@ -19,6 +20,7 @@ from model.telemetry_parser import TelemetryParser                  # noqa: E402
 from service.config import Config                                   # noqa: E402
 from service.terrain_service import HagCalculator                   # noqa: E402
 from synthetic_clip import sample, write_clip                       # noqa: E402
+from view.main_window import MainWindow                             # noqa: E402
 from viewmodel.telemetry_view_model import TelemetryViewModel       # noqa: E402
 
 NAME = 'DJI_20260916120932_0001_D.MP4'
@@ -112,6 +114,27 @@ class TelemetryTests(unittest.TestCase):
         self.assertEqual((len(rows), rows[0]['latitude'], rows[-1]['latitude']), (100, '', '-33.7000000'))
         vm.export_kml(str(self.dir / 'a.kml'))
         xml.dom.minidom.parse(str(self.dir / 'a.kml'))
+
+    def test_readout_colours_only_telemetry_labels(self):
+        self.write(60)
+        vm = TelemetryViewModel(Config(self.dir / 'config.json'), lambda f: f())
+        vm.frames = TelemetryParser(10).parse(str(self.clip))
+        window = MainWindow.__new__(MainWindow)
+        window._vm = vm
+        window._readout = Mock()
+
+        window._show_readout()
+        window._readout.tag_add.assert_not_called()
+        window._readout.reset_mock()
+
+        vm.select_index(0)
+        window._show_readout()
+        text = vm.readout_text()
+        window._readout.insert.assert_called_once_with('end', text)
+        spans = [call.args[1:] for call in window._readout.tag_add.call_args_list]
+        labels = [text[int(start.split('+')[1].split()[0]):int(end.split('+')[1].split()[0])]
+                  for start, end in spans]
+        self.assertEqual(labels, ['ALT', 'HAG', 'SPD', 'V/S', 'HDG', 'TRK', 'PITCH', 'ROLL', 'CAM'])
 
     def test_config_round_trip(self):
         path = self.dir / 'sub' / 'config.json'

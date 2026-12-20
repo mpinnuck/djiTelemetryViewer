@@ -17,6 +17,7 @@ main_window.py  –  Main window (View).
 """
 
 import os
+import re
 import tempfile
 import tkinter as tk
 import webbrowser
@@ -35,7 +36,8 @@ from view.video_panel import VideoPanel
 from viewmodel.hud_view_model import HudViewModel
 from viewmodel.telemetry_view_model import TelemetryViewModel
 
-APP_VERSION = '2.0'
+APP_VERSION = '2.1'
+_READOUT_LABELS = re.compile(r'(?<!\S)(?:ALT|HAG|SPD|V/S|HDG|TRK|PITCH|ROLL|CAM)(?=\s)')
 
 
 class MainWindow:
@@ -54,7 +56,7 @@ class MainWindow:
         self._bind_view_model()
         self._setup_file_opening()
         self._show_text(self._summary, self._vm.summary_text())
-        self._readout.set(self._vm.readout_text())
+        self._show_readout()
         self._status('Open or drop an original DJI MP4 to begin.')
 
     # ---- Construction -------------------------------------------------
@@ -118,10 +120,12 @@ class MainWindow:
         left = ttk.Frame(paned)
         paned.add(left, minsize=520, stretch='always')
         self._heading(left, 'FLIGHT PATH', ACCENT)
-        self._readout = tk.StringVar()
-        tk.Label(left, textvariable=self._readout, bg=BG2, fg=TEXT, font=(MONO, 11),
-                 justify='left', anchor='w', padx=8, pady=6
-                 ).pack(side=tk.BOTTOM, fill=tk.X, padx=4, pady=(2, 4))
+        self._readout = tk.Text(left, bg=BG2, fg=TEXT, font=(MONO, 11), height=2,
+                                relief='flat', state='disabled', wrap='none',
+                                padx=8, pady=6, highlightthickness=0, takefocus=0,
+                                cursor='arrow')
+        self._readout.tag_configure('label', foreground=SUBTEXT)
+        self._readout.pack(side=tk.BOTTOM, fill=tk.X, padx=4, pady=(2, 4))
         left_split = tk.PanedWindow(left, orient=tk.VERTICAL, bg=BG, sashwidth=6, sashrelief='flat')
         left_split.pack(fill=tk.BOTH, expand=True)
         frame = ttk.Frame(left_split)
@@ -208,10 +212,6 @@ class MainWindow:
                 self.root.dnd_bind('<<Drop>>', self._on_drop)
             except tk.TclError:
                 pass
-        try:    # Finder "Open With" while the app is running
-            self.root.createcommand('::tk::mac::OpenDocument', lambda *p: self.open_files(p))
-        except tk.TclError:
-            pass
 
     def open_files(self, paths):
         """Open the first usable MP4; explain if there is none."""
@@ -295,7 +295,7 @@ class MainWindow:
     def _on_selection(self):
         vm = self._vm
         frame, i = vm.selected_frame, vm.selected
-        self._readout.set(vm.readout_text())
+        self._show_readout()
         if not vm.loaded:
             return
         self._map.show_cursor(frame)
@@ -355,6 +355,13 @@ class MainWindow:
         widget.delete('1.0', tk.END)
         widget.insert(tk.END, text)
         widget.config(state='disabled')
+
+    def _show_readout(self):
+        text = self._vm.readout_text()
+        self._show_text(self._readout, text)
+        for match in _READOUT_LABELS.finditer(text):
+            self._readout.tag_add('label', f'1.0+{match.start()} chars',
+                                  f'1.0+{match.end()} chars')
 
     def _status(self, message: str):
         self._status_var.set(message)

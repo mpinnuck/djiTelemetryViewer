@@ -37,9 +37,12 @@ If Python reports that `tkinter` is missing, run `brew install python-tk`.
 
 ```bash
 .venv/bin/pyinstaller --clean --noconfirm "DJI Telemetry Viewer.spec"
-cp -r "dist/DJI Telemetry Viewer.app" /Applications/
+rm -rf "/Applications/DJI Telemetry Viewer.app"
+ditto "dist/DJI Telemetry Viewer.app" "/Applications/DJI Telemetry Viewer.app"
 ```
 
+Quit the app before replacing it. Remove the existing bundle first: copying a new
+app over an old one merges their contents and can leave stale runtime files behind.
 The app appears in Finder's **Open With** menu for MP4 files without becoming their default.
 
 ## Using it

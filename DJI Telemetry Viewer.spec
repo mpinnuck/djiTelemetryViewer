@@ -62,7 +62,8 @@ exe = EXE(
     upx=False,
     console=False,
     disable_windowed_traceback=False,
-    argv_emulation=True,
+    # Tk handles Finder open events; bootloader emulation can crash Tk on macOS.
+    argv_emulation=False,
     target_arch='arm64',
     codesign_identity=None,
     entitlements_file=None,

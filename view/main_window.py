@@ -215,14 +215,25 @@ class MainWindow:
 
     def open_files(self, paths):
         """Open the first usable MP4; explain if there is none."""
+        normalized = []
         for path in paths:
+            if isinstance(path, bytes):
+                path = os.fsdecode(path)
+            else:
+                path = os.fspath(path)
+            if path.startswith('file://'):
+                path = unquote(urlparse(path).path)
+            if path:
+                normalized.append(path)
+
+        for path in normalized:
             if self._vm.is_supported(path):
                 self._load(path)
                 return
-        if any(p.lower().endswith('.srt') for p in paths):
+        if any(p.lower().endswith('.srt') for p in normalized):
             self._status('This viewer reads the MP4 itself. Open the clip, not its SRT file.')
-        elif paths:
-            self._status(f'Not an MP4 file, or not found: {paths[0]}')
+        elif normalized:
+            self._status(f'Not an MP4 file, or not found: {normalized[0]}')
 
     def _open_dialog(self):
         path = filedialog.askopenfilename(

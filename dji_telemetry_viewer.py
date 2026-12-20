@@ -12,6 +12,7 @@ import os
 import sys
 import tkinter as tk
 from pathlib import Path
+from urllib.parse import unquote, urlparse
 
 # Homebrew's ffmpeg is not on PATH when launched from Finder or Spotlight.
 for _p in ('/opt/homebrew/bin', '/usr/local/bin'):
@@ -38,11 +39,27 @@ def create_root() -> tk.Tk:
         return tk.Tk()
 
 
+def startup_paths(argv):
+    """Return file arguments supplied by Finder or the command line."""
+    paths = []
+    for argument in argv[1:]:
+        if isinstance(argument, bytes):
+            argument = os.fsdecode(argument)
+        elif not isinstance(argument, str):
+            argument = str(argument)
+        if argument.startswith('-psn_'):
+            continue
+        if argument.startswith('file://'):
+            argument = unquote(urlparse(argument).path)
+        if argument:
+            paths.append(argument)
+    return paths
+
+
 def main():
     root = create_root()
     window = MainWindow(root, Config())
-    # macOS may add a process serial number when launching an app bundle
-    paths = [a for a in sys.argv[1:] if not a.startswith('-psn_')]
+    paths = startup_paths(sys.argv)
     if paths:
         root.after(0, lambda: window.open_files(paths))
     root.mainloop()

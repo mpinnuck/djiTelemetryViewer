@@ -26,7 +26,7 @@ class FileExplorerTests(unittest.TestCase):
         self.explorer._entries = []
         self.explorer._sizes = {}
         self.explorer._descending = False
-        self.explorer._context_selection = False
+        self.explorer._quiet_selection = False
         self.explorer._path_var = Mock()
         self.explorer._sort_var = Mock()
         self.explorer.tree = Mock()
@@ -186,6 +186,32 @@ class FileExplorerTests(unittest.TestCase):
         self.explorer._toggle_sort()
         self.assertEqual(self.explorer._entries[-2:], [('a.mp4', False), ('b.MP4', False)])
         self.explorer._sort_var.set.assert_called_with('Sort: A-Z')
+
+    def test_missing_remembered_folder_shows_parent_without_forgetting_it(self):
+        self.explorer._show_initial_directory(str(self.directory / 'card' / 'DCIM'))
+        self.assertEqual(self.explorer.directory, str(self.directory))
+        self.explorer._directory_changed.assert_not_called()
+
+    def test_sorting_does_not_open_the_highlighted_clip(self):
+        self.explorer.show_directory(str(self.directory))
+        self.explorer.tree.selection.return_value = ('1',)
+        self.explorer._toggle_sort()
+        self.explorer._on_selection_changed()
+        self.explorer._open_file.assert_not_called()
+        self.explorer._resume_selection_events()
+        self.explorer._on_selection_changed()
+        self.explorer._open_file.assert_called_once()
+
+    def test_playback_keys_work_while_the_file_list_has_focus(self):
+        window = MainWindow.__new__(MainWindow)
+        window.root, window._vm, window._video = Mock(), Mock(), Mock()
+        window._explorer = Mock()
+        event = Mock(widget=window._explorer.tree)
+        event.widget.winfo_toplevel.return_value = window.root
+        self.assertEqual(window._step(event, 10), 'break')
+        self.assertEqual(window._toggle_video(event), 'break')
+        window._vm.step_selection.assert_called_once_with(10)
+        window._video.toggle.assert_called_once()
 
     def test_sort_preserves_all_selected_files(self):
         self.explorer.show_directory(str(self.directory))

@@ -39,7 +39,7 @@ from view.video_panel import VideoPanel
 from viewmodel.hud_view_model import HudViewModel
 from viewmodel.telemetry_view_model import TelemetryViewModel
 
-APP_VERSION = '3.0'
+APP_VERSION = '3.1'
 _READOUT_LABELS = re.compile(r'(?<!\S)(?:ALT|HAG|SPD|V/S|HDG|TRK|PITCH|ROLL|CAM)(?=\s)')
 
 
@@ -57,6 +57,7 @@ class MainWindow:
         self._build_toolbar()
         self._build_statusbar()
         self._build_main_area()
+        self._build_loading_popup()
         self._bind_view_model()
         self._setup_file_opening()
         self._show_text(self._summary, self._vm.summary_text())
@@ -116,6 +117,16 @@ class MainWindow:
         self._progress_var = tk.DoubleVar(value=0)
         self._progress_bar = ttk.Progressbar(bar, variable=self._progress_var,
                                              maximum=100, length=200)
+
+    def _build_loading_popup(self):
+        self._loading_popup = tk.Label(self.root, text='Loading…', bg=BG2, fg=TEXT,
+                                       font=('SF Pro Display', 18), padx=40, pady=20,
+                                       highlightthickness=2, highlightbackground=ACCENT)
+
+    def _show_loading_popup(self):
+        self._loading_popup.place(relx=0.5, rely=0.5, anchor=tk.CENTER)
+        self._loading_popup.lift()
+        self.root.update_idletasks()       # paint it before the load starts competing for time
 
     def _build_main_area(self):
         area = ttk.Frame(self.root)
@@ -205,20 +216,27 @@ class MainWindow:
         self._vm.on_load_error = self._on_load_error
         self._vm.on_terrain = self._on_terrain
         self._vm.on_selection = self._on_selection
-        self.root.bind('<Left>',        lambda e: self._step(e, -10))
-        self.root.bind('<Right>',       lambda e: self._step(e, 10))
-        self.root.bind('<Shift-Left>',  lambda e: self._step(e, -1))
-        self.root.bind('<Shift-Right>', lambda e: self._step(e, 1))
-        self.root.bind('<space>',       self._toggle_video)
+        shortcuts = {
+            '<Left>':        lambda e: self._step(e, -10),
+            '<Right>':       lambda e: self._step(e, 10),
+            '<Shift-Left>':  lambda e: self._step(e, -1),
+            '<Shift-Right>': lambda e: self._step(e, 1),
+            '<space>':       self._toggle_video,
+        }
+        for key, handler in shortcuts.items():
+            # The file list binds them too, so its own key handling can't change the selection.
+            for widget in (self.root, self._explorer.tree):
+                widget.bind(key, handler)
 
     def _step(self, event, step: int):
-        if event.widget is not self._explorer.tree and event.widget.winfo_toplevel() is self.root:
+        if event.widget.winfo_toplevel() is self.root:
             self._vm.step_selection(step)
+            return 'break'
 
     def _toggle_video(self, event):
-        if (event.widget is not self._explorer.tree and
-                event.widget.winfo_toplevel() is self.root and self._vm.loaded):
-            self._video.toggle()
+        if event.widget.winfo_toplevel() is self.root:
+            if self._vm.loaded:
+                self._video.toggle()
             return 'break'
 
     # ---- Opening files ------------------------------------------------
@@ -286,6 +304,7 @@ class MainWindow:
         self._progress_bar.pack(side=tk.RIGHT, padx=8)
         self._status(f'Reading telemetry from {os.path.basename(path)} …')
         self._loading_path = os.path.realpath(path)
+        self._show_loading_popup()
         self._vm.load_file(path)
 
     @staticmethod
@@ -321,8 +340,8 @@ class MainWindow:
             return
         open_path = os.path.realpath(self._vm.filepath) if self._vm.loaded else ''
         has_open = any(os.path.realpath(path) == open_path for path in paths)
-        detail = ('\n\nPlayback will stop; the displayed telemetry will remain until another clip is opened.'
-                  if has_open else '')
+        detail = ('\n\nThe open clip will stop playing, and another clip in the folder will be opened '
+                  'if there is one.' if has_open else '')
         if len(paths) == 1:
             question = f'Move {os.path.basename(paths[0])} to the Trash?'
         else:
@@ -382,6 +401,12 @@ class MainWindow:
     def _on_load_complete(self):
         self._loading_path = ''
         self._progress_bar.pack_forget()
+        try:
+            self._show_clip()
+        finally:
+            self._loading_popup.place_forget()
+
+    def _show_clip(self):
         vm = self._vm
         name = os.path.basename(vm.filepath)
         self.root.title(f'{name}  –  DJI Telemetry Viewer')
@@ -396,6 +421,7 @@ class MainWindow:
 
     def _on_load_error(self, message: str):
         self._loading_path = ''
+        self._loading_popup.place_forget()
         self._progress_bar.pack_forget()
         self._status('The clip could not be opened.')
         messagebox.showerror('Cannot open clip', message)

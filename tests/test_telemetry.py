@@ -137,6 +137,24 @@ class TelemetryTests(unittest.TestCase):
                   for start, end in spans]
         self.assertEqual(labels, ['ALT', 'HAG', 'SPD', 'V/S', 'HDG', 'TRK', 'PITCH', 'ROLL', 'CAM'])
 
+    def test_loading_popup_is_shown_until_the_load_finishes_or_fails(self):
+        window = MainWindow.__new__(MainWindow)
+        for name in ('root', '_explorer', '_vm', '_dispatcher', '_loading_popup',
+                     '_progress_bar', '_progress_var', '_status_var', '_show_clip'):
+            setattr(window, name, Mock())
+        window._load(str(self.clip))
+        window._loading_popup.place.assert_called_once()
+        window._loading_popup.place_forget.assert_not_called()
+
+        window._show_clip.side_effect = RuntimeError('drawing failed')
+        with self.assertRaises(RuntimeError):
+            window._on_load_complete()
+        window._loading_popup.place_forget.assert_called_once()
+
+        with patch('view.main_window.messagebox.showerror'):
+            window._on_load_error('bad file')
+        self.assertEqual(window._loading_popup.place_forget.call_count, 2)
+
     def test_config_round_trip(self):
         path = self.dir / 'sub' / 'config.json'
         config = Config(path)

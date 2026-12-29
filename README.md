@@ -49,12 +49,12 @@ The app appears in Finder's **Open With** menu for MP4 files without becoming th
 
 ## Using it
 
-Open a clip with **Open MP4**, or drop one on the window. Only original camera files work, because editing or re-encoding removes the telemetry.
-Use the **Files** panel to choose a folder and select an MP4 to open it. Click the displayed folder path to choose another folder; the last browsed folder is remembered. Double-click a folder to navigate into it. Use **Refresh** to pick up changes to the folder.
+Open a clip with **Open MP4**, or drop one on the window. Only original camera files work, because editing or re-encoding removes the telemetry. A **Loading…** message is shown in the middle of the window while a clip is read.
+Use the **Files** panel to choose a folder and select an MP4 to open it. Click the displayed folder path to choose another folder; the last browsed folder is remembered. If it is unavailable at startup (for example, an ejected card), the nearest existing folder is shown instead. Double-click a folder to navigate into it. Use **Refresh** to pick up changes to the folder.
 Use **Sort: A-Z** / **Sort: Z-A** to toggle clip filename order; folders stay at the top.
 The **Size** column shows each MP4's file size in decimal GB to one decimal place.
-Select multiple clips with Shift-click or Command-click (Control-click on Windows/Linux), then right-click and choose **Delete** to move the selected clips and matching SRT files to the Trash after confirmation. Multiple selections do not open a new clip. Folders are not deleted. Deleting the open clip stops playback; its telemetry remains visible until another clip is opened.
-After deletion, the file at the first deleted position is selected, or the previous file if that position is past the end.
+Select multiple clips with Shift-click or Command-click (Control-click on Windows/Linux), then right-click and choose **Delete** to move the selected clips and matching SRT files to the Trash after confirmation. Multiple selections do not open a new clip. Folders are not deleted. Deleting the open clip stops playback.
+After deletion, the file at the first deleted position is selected and opened, or the previous file if that position is past the end. If no clips are left, the old telemetry stays on screen.
 
 - **Flight path:** track coloured by relative altitude over Esri satellite imagery.
 - **Altitude:** relative or absolute, with height above ground (HAG) once the terrain data arrives.

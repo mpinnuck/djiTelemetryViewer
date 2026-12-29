@@ -18,7 +18,7 @@ class FileExplorer(ttk.Frame):
         self._entries = []
         self._sizes = {}
         self._descending = False
-        self._context_selection = False
+        self._quiet_selection = False
         self._open_file = open_file
         self._delete_files = delete_files
         self._restart_dispatcher = restart_dispatcher
@@ -64,13 +64,23 @@ class FileExplorer(ttk.Frame):
             self.tree.bind('<Command-Button-1>', self._toggle_selection)
         self._context_menu = tk.Menu(self, tearoff=False)
         self._context_menu.add_command(label='Delete')
-        self.show_directory(initial_dir)
+        self._show_initial_directory(initial_dir)
 
     @property
     def directory(self):
         return self._directory
 
-    def show_directory(self, directory) -> bool:
+    def _show_initial_directory(self, directory):
+        requested = candidate = os.path.abspath(directory)
+        # The remembered folder may be gone, e.g. an ejected card: show what is left of its path,
+        # but keep it remembered for next time.
+        while not os.path.isdir(candidate) and candidate != os.path.dirname(candidate):
+            candidate = os.path.dirname(candidate)
+        if not (self.show_directory(candidate, remember=candidate == requested)
+                or self.show_directory(os.path.expanduser('~'), remember=False)):
+            self._path_var.set('Choose a folder…')
+
+    def show_directory(self, directory, remember=True) -> bool:
         directory = os.path.abspath(directory)
         try:
             entries = []
@@ -94,7 +104,7 @@ class FileExplorer(ttk.Frame):
         self._sizes = sizes
         self._path_var.set(directory)
         self._render_entries()
-        if changed:
+        if changed and remember:
             self._directory_changed(directory)
         return True
 
@@ -131,6 +141,8 @@ class FileExplorer(ttk.Frame):
                        key=key, reverse=self._descending)
         self._entries = folders + files
         self.tree.delete(*self.tree.get_children())
+        if selected:
+            self._ignore_selection_events()     # restoring a highlight must not open a clip
         for index, (name, is_dir) in enumerate(self._entries):
             size = '' if is_dir else self._format_size(self._sizes[name])
             self.tree.insert('', tk.END, iid=str(index), values=(f'{name}/' if is_dir else name, size))
@@ -163,8 +175,16 @@ class FileExplorer(ttk.Frame):
             self.show_directory(self._directory)
 
     def _on_selection_changed(self, _event=None):
-        if not self._context_selection:
+        if not self._quiet_selection:
             self._open_selected()
+
+    def _ignore_selection_events(self):
+        # <<TreeviewSelect>> is queued, so the flag must last until Tk is idle again.
+        self._quiet_selection = True
+        self.tree.after_idle(self._resume_selection_events)
+
+    def _resume_selection_events(self):
+        self._quiet_selection = False
 
     def _open_selected(self):
         selection = self._selected_indices()
@@ -198,10 +218,9 @@ class FileExplorer(ttk.Frame):
         if index not in selection:
             if self._entries[index][1]:
                 return 'break'
-            self._context_selection = True
+            self._ignore_selection_events()
             self.tree.selection_set(item)
             self.tree.focus(item)
-            self.tree.after_idle(self._clear_context_selection)
             selection = (index,)
         paths = [os.path.join(self._directory, self._entries[i][0])
                  for i in selection if not self._entries[i][1]]
@@ -214,9 +233,6 @@ class FileExplorer(ttk.Frame):
         finally:
             self._context_menu.grab_release()
         return 'break'
-
-    def _clear_context_selection(self):
-        self._context_selection = False
 
     def _activate(self, _event):
         selection = self._selected_indices()

@@ -16,7 +16,6 @@ import sys
 import threading
 import tkinter as tk
 from tkinter import messagebox, ttk
-from pathlib import Path
 from urllib.parse import unquote, urlparse
 
 
@@ -88,13 +87,14 @@ def main():
                 if os.path.isdir(path) and path not in os.environ.get('PATH', '').split(os.pathsep):
                     os.environ['PATH'] = path + os.pathsep + os.environ.get('PATH', '')
 
+            from service.config import Config
+
             # Keep matplotlib's font cache in a writable place when packaged.
-            mpl_cache = Path.home() / '.dji_telemetry_viewer' / 'matplotlib'
+            mpl_cache = Config.DEFAULT_PATH.parent / 'matplotlib'
             mpl_cache.mkdir(parents=True, exist_ok=True)
             # PyInstaller's runtime hook sets a temporary path; override it so the cache persists.
             os.environ['MPLCONFIGDIR'] = str(mpl_cache)
 
-            from service.config import Config
             from view.main_window import MainWindow
 
             initialized.put((MainWindow, Config(), None))

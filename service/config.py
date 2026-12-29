@@ -3,10 +3,33 @@ config.py  –  Persistent JSON configuration for DJI Telemetry Viewer.
 """
 
 import json
+import logging
+import os
+import sys
 from pathlib import Path
+from typing import Optional
+
+
+def _app_data_dir() -> Path:
+    if sys.platform == 'darwin':
+        base = Path.home() / 'Library' / 'Application Support'
+    elif sys.platform == 'win32':
+        configured = os.environ.get('APPDATA')
+        base = Path(configured) if configured else Path.home() / 'AppData' / 'Roaming'
+        if not base.is_absolute():
+            logging.warning('Ignoring relative APPDATA: %s', base)
+            base = Path.home() / 'AppData' / 'Roaming'
+    else:
+        configured = os.environ.get('XDG_DATA_HOME')
+        base = Path(configured) if configured else Path.home() / '.local' / 'share'
+        if not base.is_absolute():
+            logging.warning('Ignoring relative XDG_DATA_HOME: %s', base)
+            base = Path.home() / '.local' / 'share'
+    return base / 'DJI Telemetry Viewer'
 
 _DEFAULT_CONFIG = {
     "last_mp4_dir":    "",
+    "last_explorer_dir": "",
     "last_export_dir": "",
     "window_width":    1400,
     "window_height":   900,
@@ -38,27 +61,37 @@ _DEFAULT_CONFIG = {
 class Config:
     """Load/save app configuration from a JSON file."""
 
-    DEFAULT_PATH = Path.home() / ".dji_telemetry_viewer" / "config.json"
+    DEFAULT_PATH = _app_data_dir() / 'config.json'
 
-    def __init__(self, path: Path = DEFAULT_PATH):
-        self.path = Path(path)
+    def __init__(self, path: Optional[Path] = None):
+        self.path = Path(path) if path is not None else self.DEFAULT_PATH
         self._data: dict = dict(_DEFAULT_CONFIG)
         self.load_config()
 
     def load_config(self):
         try:
-            saved = json.loads(self.path.read_text(encoding='utf-8'))
-            if isinstance(saved, dict):
-                self._data.update(saved)
-        except (OSError, ValueError):
-            pass    # missing or corrupt: keep the defaults
+            text = self.path.read_text(encoding='utf-8')
+        except FileNotFoundError:
+            return
+        except (OSError, UnicodeError) as error:
+            logging.warning('Cannot read settings from %s: %s', self.path, error)
+            return
+        try:
+            saved = json.loads(text)
+        except ValueError as error:
+            logging.warning('Cannot parse settings from %s: %s', self.path, error)
+            return
+        if not isinstance(saved, dict):
+            logging.warning('Settings in %s are not a JSON object', self.path)
+            return
+        self._data.update(saved)
 
     def save_config(self):
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             self.path.write_text(json.dumps(self._data, indent=2), encoding='utf-8')
-        except OSError:
-            pass    # settings are a convenience; never stop the app for them
+        except OSError as error:
+            logging.warning('Cannot save settings to %s: %s', self.path, error)
 
     def get(self, key: str, default=None):
         return self._data.get(key, default)

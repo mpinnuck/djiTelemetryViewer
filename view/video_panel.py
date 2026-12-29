@@ -90,6 +90,14 @@ class VideoPanel:
         self._playing = False
         self._button.config(text='▶  Play')
 
+    def clear(self):
+        self.stop()
+        with self._lock:
+            self._wanted = None
+        self._path = ''
+        self._image = None
+        self._message('Clip moved to Trash')
+
     # ---- Drawing ------------------------------------------------------
 
     def _message(self, text: str):

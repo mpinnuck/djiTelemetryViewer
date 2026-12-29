@@ -2,6 +2,7 @@ matplotlib
 numpy
 pillow
 requests
+send2trash
 mercantile
 tkinterdnd2
 

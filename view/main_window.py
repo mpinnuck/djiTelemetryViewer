@@ -25,8 +25,11 @@ from tkinter import ttk, filedialog, messagebox
 from typing import List
 from urllib.parse import unquote, urlparse
 
+from send2trash import send2trash
+
 from service.config import Config
 from view.desktop import open_file
+from view.file_explorer import FileExplorer
 from view.hud_dialog import HudExportDialog
 from view.map_panel import MapPanel
 from view.theme import (ACCENT, BG, BG2, GREEN, MAUVE, MONO, SUBTEXT, TEXT, YELLOW, apply_theme)
@@ -36,7 +39,7 @@ from view.video_panel import VideoPanel
 from viewmodel.hud_view_model import HudViewModel
 from viewmodel.telemetry_view_model import TelemetryViewModel
 
-APP_VERSION = '2.1'
+APP_VERSION = '3.0'
 _READOUT_LABELS = re.compile(r'(?<!\S)(?:ALT|HAG|SPD|V/S|HDG|TRK|PITCH|ROLL|CAM)(?=\s)')
 
 
@@ -48,6 +51,7 @@ class MainWindow:
         self._dispatcher = UiDispatcher(root)
         self._vm = TelemetryViewModel(config, self._dispatcher.post)
         self._temp_files: List[str] = []
+        self._loading_path = ''
 
         self._setup_window()
         self._build_toolbar()
@@ -63,11 +67,11 @@ class MainWindow:
 
     def _setup_window(self):
         sw, sh = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
-        w = min(self.config.get('window_width', 1400), sw)
+        w = min(self.config.get('window_width', 1400) + FileExplorer.WIDTH, sw)
         h = min(self.config.get('window_height', 900), sh - 60)
         self.root.title('DJI Air 3S  –  MP4 Telemetry Viewer')
         self.root.geometry(f'{w}x{h}+{(sw - w) // 2}+{max(0, (sh - h) // 3)}')
-        self.root.minsize(1000, 680)
+        self.root.minsize(min(1000 + FileExplorer.WIDTH, sw), 680)
         self.root.configure(bg=BG)
         self.root.protocol('WM_DELETE_WINDOW', self._on_close)
         apply_theme(self.root)
@@ -114,7 +118,15 @@ class MainWindow:
                                              maximum=100, length=200)
 
     def _build_main_area(self):
-        paned = tk.PanedWindow(self.root, orient=tk.HORIZONTAL, bg=BG, sashwidth=6, sashrelief='flat')
+        area = ttk.Frame(self.root)
+        area.pack(fill=tk.BOTH, expand=True)
+        self._explorer = FileExplorer(
+            area, self.config.get('last_explorer_dir') or self.config.get('last_mp4_dir')
+            or os.path.expanduser('~'),
+            self._open_explorer_file, self._delete_files, self._dispatcher.restart,
+            self._remember_explorer_directory)
+        self._explorer.pack(side=tk.LEFT, fill=tk.Y)
+        paned = tk.PanedWindow(area, orient=tk.HORIZONTAL, bg=BG, sashwidth=6, sashrelief='flat')
         paned.pack(fill=tk.BOTH, expand=True, padx=4, pady=4)
 
         left = ttk.Frame(paned)
@@ -170,6 +182,11 @@ class MainWindow:
         box.bind('<<ComboboxSelected>>', changed)
         self._third_chart = TimelineChart(frame, self._vm.select_time)
 
+    def _remember_explorer_directory(self, directory: str):
+        if self.config.get('last_explorer_dir') != directory:
+            self.config.set('last_explorer_dir', directory)
+            self.config.save_config()
+
     @staticmethod
     def _chart_frame(parent: tk.PanedWindow) -> ttk.Frame:
         frame = ttk.Frame(parent)
@@ -195,11 +212,12 @@ class MainWindow:
         self.root.bind('<space>',       self._toggle_video)
 
     def _step(self, event, step: int):
-        if event.widget.winfo_toplevel() is self.root:
+        if event.widget is not self._explorer.tree and event.widget.winfo_toplevel() is self.root:
             self._vm.step_selection(step)
 
     def _toggle_video(self, event):
-        if event.widget.winfo_toplevel() is self.root and self._vm.loaded:
+        if (event.widget is not self._explorer.tree and
+                event.widget.winfo_toplevel() is self.root and self._vm.loaded):
             self._video.toggle()
             return 'break'
 
@@ -244,6 +262,15 @@ class MainWindow:
         if path:
             self._load(path)
 
+    def _open_explorer_file(self, path: str):
+        real_path = os.path.realpath(path)
+        if real_path == self._loading_path:
+            return
+        if (not self._loading_path and self._vm.loaded and self._vm.is_supported(path)
+                and real_path == os.path.realpath(self._vm.filepath)):
+            return
+        self.open_files([path])
+
     def _on_drop(self, event):
         paths = []
         for item in self.root.tk.splitlist(event.data):
@@ -252,10 +279,100 @@ class MainWindow:
         return event.action
 
     def _load(self, path: str):
+        directory = os.path.dirname(os.path.abspath(path))
+        if directory != self._explorer.directory:
+            self._explorer.show_directory(directory)
         self._progress_var.set(0)
         self._progress_bar.pack(side=tk.RIGHT, padx=8)
         self._status(f'Reading telemetry from {os.path.basename(path)} …')
+        self._loading_path = os.path.realpath(path)
         self._vm.load_file(path)
+
+    @staticmethod
+    def _matching_subtitles(paths: List[str]):
+        matches = {path: [] for path in paths}
+        directories = {}
+        for path in paths:
+            directory = os.path.dirname(os.path.abspath(path))
+            stem = os.path.splitext(os.path.basename(path))[0]
+            directories.setdefault(directory, {}).setdefault(stem, []).append(path)
+        for directory, stems in directories.items():
+            with os.scandir(directory) as entries:
+                for entry in entries:
+                    stem, extension = os.path.splitext(entry.name)
+                    if extension.lower() == '.srt' and stem in stems and entry.is_file():
+                        for path in stems[stem]:
+                            matches[path].append(entry.path)
+        for subtitles in matches.values():
+            subtitles.sort()
+        return matches
+
+    def _delete_files(self, paths: List[str]):
+        if any(self._loading_path == os.path.realpath(path) for path in paths):
+            messagebox.showinfo('Clip is loading',
+                                'Wait for the clip to finish loading before deleting the selection.')
+            self._dispatcher.restart()
+            return
+        try:
+            subtitles = self._matching_subtitles(paths)
+        except OSError as error:
+            messagebox.showerror('Cannot find SRT files', str(error))
+            self._dispatcher.restart()
+            return
+        open_path = os.path.realpath(self._vm.filepath) if self._vm.loaded else ''
+        has_open = any(os.path.realpath(path) == open_path for path in paths)
+        detail = ('\n\nPlayback will stop; the displayed telemetry will remain until another clip is opened.'
+                  if has_open else '')
+        if len(paths) == 1:
+            question = f'Move {os.path.basename(paths[0])} to the Trash?'
+        else:
+            names = '\n'.join(os.path.basename(path) for path in paths[:10])
+            if len(paths) > 10:
+                names += f'\n... and {len(paths) - 10} more'
+            question = f'Move {len(paths)} clips to the Trash?\n\n{names}'
+        subtitle_count = len({subtitle for files in subtitles.values() for subtitle in files})
+        if subtitle_count:
+            noun = 'file' if subtitle_count == 1 else 'files'
+            question += f'\n\n{subtitle_count} matching SRT {noun} will also be moved to the Trash.'
+        confirmed = messagebox.askyesno(
+            'Delete clips', question + detail, icon='warning')
+        self._dispatcher.restart()
+        if not confirmed:
+            return
+        errors = []
+        moved = []
+        attempted_subtitles = set()
+        for path in paths:
+            is_open = open_path and os.path.realpath(path) == open_path
+            try:
+                if not os.path.isfile(path):
+                    raise OSError('The file no longer exists or is not a regular file.')
+                if is_open:
+                    self._video.stop()
+                send2trash(path)
+            except OSError as error:
+                errors.append(f'{os.path.basename(path)}: {error}')
+                continue
+            moved.append(path)
+            if is_open:
+                self._video.clear()
+            for subtitle in subtitles[path]:
+                if subtitle in attempted_subtitles:
+                    continue
+                attempted_subtitles.add(subtitle)
+                try:
+                    send2trash(subtitle)
+                except OSError as error:
+                    errors.append(f'{os.path.basename(subtitle)}: {error}')
+        if moved:
+            if len(paths) == 1:
+                self._status(f'Moved {os.path.basename(paths[0])} to the Trash.')
+            else:
+                self._status(f'Moved {len(moved)} of {len(paths)} clips to the Trash.')
+            self._explorer.refresh_after_delete(moved)
+        if errors:
+            messagebox.showerror('Cannot delete clips', '\n'.join(errors))
+            self._dispatcher.restart()
 
     # ---- ViewModel events (UI thread) --------------------------------
 
@@ -263,6 +380,7 @@ class MainWindow:
         return f'{os.path.basename(self._vm.filepath)}  –  {len(self._vm.frames):,} samples'
 
     def _on_load_complete(self):
+        self._loading_path = ''
         self._progress_bar.pack_forget()
         vm = self._vm
         name = os.path.basename(vm.filepath)
@@ -277,6 +395,7 @@ class MainWindow:
                                             else '   no GPS fix, so no map or height above ground'))
 
     def _on_load_error(self, message: str):
+        self._loading_path = ''
         self._progress_bar.pack_forget()
         self._status('The clip could not be opened.')
         messagebox.showerror('Cannot open clip', message)
@@ -439,7 +558,10 @@ class MainWindow:
                 os.remove(path)
             except OSError:
                 pass
-        self.config.set('window_width', self.root.winfo_width())
+        width = self.root.winfo_width()
+        if not (width >= self.root.winfo_screenwidth() and
+                self.config.get('window_width', 1400) + FileExplorer.WIDTH > width):
+            self.config.set('window_width', width - FileExplorer.WIDTH)
         self.config.set('window_height', self.root.winfo_height())
         self.config.save_config()
         self._dispatcher.stop()

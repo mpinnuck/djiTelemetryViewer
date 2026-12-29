@@ -3,6 +3,7 @@ Run from the project folder:  python3 -m unittest discover -s tests
 """
 
 import csv
+import json
 import os
 import sys
 import tempfile
@@ -10,14 +11,14 @@ import unittest
 import xml.dom.minidom
 from datetime import datetime
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent), str(Path(__file__).resolve().parent)]
 
 from export.hud_exporter import HudConfig, _ms_to_ass, build_hud_frames, burn_hud, write_ass  # noqa: E402
 from model.flight_stats import FlightStats                          # noqa: E402
 from model.telemetry_parser import TelemetryParser                  # noqa: E402
-from service.config import Config                                   # noqa: E402
+from service.config import Config, _app_data_dir                    # noqa: E402
 from service.terrain_service import HagCalculator                   # noqa: E402
 from synthetic_clip import sample, write_clip                       # noqa: E402
 from view.main_window import MainWindow                             # noqa: E402
@@ -143,7 +144,45 @@ class TelemetryTests(unittest.TestCase):
         config.save_config()
         self.assertEqual(Config(path).get('alt_type'), 'abs')
         path.write_text('not json')
-        self.assertEqual(Config(path).get('alt_type'), 'rel')
+        with self.assertLogs(level='WARNING'):
+            self.assertEqual(Config(path).get('alt_type'), 'rel')
+
+    def test_application_data_directory_by_platform(self):
+        with patch('service.config.Path.home', return_value=self.dir):
+            with patch('service.config.sys.platform', 'darwin'):
+                self.assertEqual(_app_data_dir(),
+                                 self.dir / 'Library/Application Support/DJI Telemetry Viewer')
+            with patch('service.config.sys.platform', 'win32'), \
+                    patch.dict(os.environ, {'APPDATA': str(self.dir / 'roaming')}):
+                self.assertEqual(_app_data_dir(), self.dir / 'roaming/DJI Telemetry Viewer')
+            with patch('service.config.sys.platform', 'linux'), \
+                    patch.dict(os.environ, {'XDG_DATA_HOME': str(self.dir / 'xdg')}):
+                self.assertEqual(_app_data_dir(), self.dir / 'xdg/DJI Telemetry Viewer')
+            with patch('service.config.sys.platform', 'linux'), patch.dict(os.environ, {}, clear=True):
+                self.assertEqual(_app_data_dir(), self.dir / '.local/share/DJI Telemetry Viewer')
+            with patch('service.config.sys.platform', 'linux'), \
+                    patch.dict(os.environ, {'XDG_DATA_HOME': 'relative'}), \
+                    self.assertLogs(level='WARNING'):
+                self.assertEqual(_app_data_dir(), self.dir / '.local/share/DJI Telemetry Viewer')
+
+    def test_config_default_path_round_trip(self):
+        new = self.dir / 'appdata/config.json'
+        with patch.object(Config, 'DEFAULT_PATH', new):
+            config = Config()
+            config.set('alt_type', 'abs')
+            config.set('last_explorer_dir', '/clips')
+            config.save_config()
+            self.assertEqual(json.loads(new.read_text())['last_explorer_dir'], '/clips')
+            self.assertEqual(Config().get('alt_type'), 'abs')
+            self.assertEqual(Config(self.dir / 'custom.json').get('alt_type'), 'rel')
+
+    def test_config_save_failure_is_logged(self):
+        with patch.object(Config, 'DEFAULT_PATH', self.dir / 'appdata/config.json'), \
+                patch.object(Path, 'write_text', side_effect=PermissionError('not writable')), \
+                self.assertLogs(level='WARNING') as logs:
+            config = Config()
+            config.save_config()
+        self.assertIn('not writable', logs.output[0])
 
     def test_hud(self):
         self.write()

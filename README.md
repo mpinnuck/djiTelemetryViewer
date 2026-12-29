@@ -33,6 +33,8 @@ You can pass a clip on the command line: `python dji_telemetry_viewer.py clip.MP
 
 If Python reports that `tkinter` is missing, run `brew install python-tk`.
 
+On macOS, settings are stored in `~/Library/Application Support/DJI Telemetry Viewer/config.json`.
+
 ## Build the app
 
 ```bash
@@ -48,6 +50,11 @@ The app appears in Finder's **Open With** menu for MP4 files without becoming th
 ## Using it
 
 Open a clip with **Open MP4**, or drop one on the window. Only original camera files work, because editing or re-encoding removes the telemetry.
+Use the **Files** panel to choose a folder and select an MP4 to open it. Click the displayed folder path to choose another folder; the last browsed folder is remembered. Double-click a folder to navigate into it. Use **Refresh** to pick up changes to the folder.
+Use **Sort: A-Z** / **Sort: Z-A** to toggle clip filename order; folders stay at the top.
+The **Size** column shows each MP4's file size in decimal GB to one decimal place.
+Select multiple clips with Shift-click or Command-click (Control-click on Windows/Linux), then right-click and choose **Delete** to move the selected clips and matching SRT files to the Trash after confirmation. Multiple selections do not open a new clip. Folders are not deleted. Deleting the open clip stops playback; its telemetry remains visible until another clip is opened.
+After deletion, the file at the first deleted position is selected, or the previous file if that position is past the end.
 
 - **Flight path:** track coloured by relative altitude over Esri satellite imagery.
 - **Altitude:** relative or absolute, with height above ground (HAG) once the terrain data arrives.
@@ -89,7 +96,7 @@ MVVM, one responsibility per file. The entry point stays in the project root; ev
 | **`service/`** | |
 | `terrain_service.py` | Terrain elevation and height above ground |
 | `tile_service.py` | Satellite imagery |
-| `config.py` | Settings in `~/.dji_telemetry_viewer/config.json` |
+| `config.py` | Settings in the user's application data folder |
 | **`export/`** | |
 | `csv_exporter.py`, `kml_exporter.py`, `google_maps_page.py` | Exports |
 | `hud_exporter.py` | HUD subtitles and ffmpeg (adapted from srt_viewer) |
@@ -97,7 +104,7 @@ MVVM, one responsibility per file. The entry point stays in the project root; ev
 | `telemetry_view_model.py` | State and operations for the main window |
 | `hud_view_model.py` | HUD export |
 | **`view/`** | |
-| `main_window.py`, `map_panel.py`, `video_panel.py`, `timeline_chart.py`, `hud_dialog.py` | Windows and panels |
+| `main_window.py`, `file_explorer.py`, `map_panel.py`, `video_panel.py`, `timeline_chart.py`, `hud_dialog.py` | Windows and panels |
 | `blit_canvas.py` | Chart canvas with a fast cursor |
 | `ui_dispatcher.py` | Passes background results to the Tk thread |
 | `theme.py`, `desktop.py` | Styling; opening files in other apps |

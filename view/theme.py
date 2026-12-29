@@ -41,6 +41,11 @@ def apply_theme(root):
     style.configure('TProgressbar', troughcolor=BG2, background=ACCENT)
     style.configure('TCombobox', fieldbackground=BG2, background=BG2, arrowcolor=TEXT)
     style.map('TCombobox', fieldbackground=[('readonly', BG2)], foreground=[('readonly', TEXT)])
+    style.configure('Explorer.Treeview', background=BG2, fieldbackground=BG2, foreground=TEXT,
+                    font=(MONO, 10))
+    style.map('Explorer.Treeview', background=[('selected', ACCENT)], foreground=[('selected', BG)])
+    style.configure('Explorer.Treeview.Heading', background=BG2, foreground=TEXT, relief='flat',
+                    font=(MONO, 10, 'bold'))
     root.option_add('*TCombobox*Listbox.background', BG2)
     root.option_add('*TCombobox*Listbox.foreground', TEXT)
 
